@@ -32,8 +32,8 @@ public sealed class EasyPosAuthRepository : IAuthRepository
         if (!string.Equals(claveGuardada, clave, StringComparison.Ordinal)) return null;
 
         var idGrupo = rd.GetInt32(rd.GetOrdinal("IDGRUPOUSUARIO"));
-        // MAPEO POR VERIFICAR: se asume IDGRUPOUSUARIO = 1 => Supervisor, otro => Cajera.
-        var rol = idGrupo == 1 ? RolUsuario.Supervisor : RolUsuario.Cajera;
+        // MAPEO VERIFICADO: 3 = Cajera, 1 y 8 = Supervisor.
+        var rol = idGrupo is 1 or 8 ? RolUsuario.Supervisor : RolUsuario.Cajera;
 
         return new UsuarioDto
         {

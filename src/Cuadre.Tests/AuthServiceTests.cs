@@ -18,7 +18,7 @@ public sealed class FakeAuthRepository : IAuthRepository
             IdUsuario = 1,
             IdGrupoUsuario = datos.idGrupo,
             Nombre = nombreUsuario,
-            Rol = datos.idGrupo == 1 ? RolUsuario.Supervisor : RolUsuario.Cajera,
+            Rol = datos.idGrupo is 1 or 8 ? RolUsuario.Supervisor : RolUsuario.Cajera,
         };
     }
 }
@@ -29,19 +29,20 @@ public class AuthServiceTests
     public void Autentica_usuario_valido_cajera()
     {
         var repo = new FakeAuthRepository();
-        repo.Agregar("CAJERA_01", "clave123", 2);
+        repo.Agregar("CAJERA_01", "clave123", 3);
         var auth = new AuthService(repo);
 
         var u = auth.Autenticar("CAJERA_01", "clave123");
 
         Assert.NotNull(u);
         Assert.Equal(RolUsuario.Cajera, u.Rol);
+        Assert.Equal(3, u.IdGrupoUsuario);
         Assert.True(auth.EstaAutenticado);
         Assert.Same(u, auth.UsuarioActual);
     }
 
     [Fact]
-    public void Autentica_usuario_valido_supervisor()
+    public void Autentica_usuario_valido_supervisor_grupo_1()
     {
         var repo = new FakeAuthRepository();
         repo.Agregar("SUP_01", "sup999", 1);
@@ -51,6 +52,21 @@ public class AuthServiceTests
 
         Assert.NotNull(u);
         Assert.Equal(RolUsuario.Supervisor, u.Rol);
+        Assert.Equal(1, u.IdGrupoUsuario);
+    }
+
+    [Fact]
+    public void Autentica_usuario_valido_supervisor_grupo_8()
+    {
+        var repo = new FakeAuthRepository();
+        repo.Agregar("SUP_02", "sup999", 8);
+        var auth = new AuthService(repo);
+
+        var u = auth.Autenticar("SUP_02", "sup999");
+
+        Assert.NotNull(u);
+        Assert.Equal(RolUsuario.Supervisor, u.Rol);
+        Assert.Equal(8, u.IdGrupoUsuario);
     }
 
     [Fact]
