@@ -1,0 +1,12 @@
+﻿bin/
+obj/
+*.user
+*.suo
+.vs/
+*.dll
+*.pdb
+*.nuget.cache
+project.assets.json
+project.nuget.cache
+.csproj.nuget.g.*
+NuGet.Config
