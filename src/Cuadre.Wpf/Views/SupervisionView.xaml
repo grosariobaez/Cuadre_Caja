@@ -1,0 +1,113 @@
+<UserControl x:Class="Cuadre.Wpf.Views.SupervisionView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:vm="clr-namespace:Cuadre.Wpf.ViewModels"
+             xmlns:local="clr-namespace:Cuadre.Wpf"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:SupervisionViewModel}">
+    <UserControl.Resources>
+        <Style TargetType="TextBlock" x:Key="Etiqueta">
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Margin" Value="0,4,0,0"/>
+        </Style>
+        <local:NullToVisibilityConverter x:Key="convNullVis"/>
+    </UserControl.Resources>
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Filtros -->
+        <GroupBox Grid.Row="0" Header="Filtros y acciones" Margin="0,0,0,8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="110"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="110"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="100"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="Desde" VerticalAlignment="Center" Margin="0,0,4,0" Style="{StaticResource Etiqueta}"/>
+                <TextBox Grid.Column="1" Text="{Binding FechaInicio, StringFormat=dd/MM/yyyy, UpdateSourceTrigger=PropertyChanged}" Width="100"/>
+                <TextBlock Grid.Column="2" Text="Hasta" VerticalAlignment="Center" Margin="8,0,4,0" Style="{StaticResource Etiqueta}"/>
+                <TextBox Grid.Column="3" Text="{Binding FechaFin, StringFormat=dd/MM/yyyy, UpdateSourceTrigger=PropertyChanged}" Width="100"/>
+                <TextBlock Grid.Column="4" Text="Caja" VerticalAlignment="Center" Margin="8,0,4,0" Style="{StaticResource Etiqueta}"/>
+                <TextBox Grid.Column="5" Text="{Binding FiltroCaja, UpdateSourceTrigger=PropertyChanged}" Width="80"/>
+                <Button Grid.Column="6" Content="Cargar aprobados" Command="{Binding CargarAprobadosCmd}" Width="110" Margin="8,0,0,0"/>
+                <Button Grid.Column="7" Content="Cargar pendientes" Command="{Binding CargarPendientesCmd}" Width="110" Margin="8,0,0,0" HorizontalAlignment="Left"/>
+            </Grid>
+        </GroupBox>
+
+        <!-- Pendientes -->
+        <GroupBox Grid.Row="1" Header="Cuadres pendientes de aprobación" Margin="0,0,0,8">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <DataGrid Grid.Row="0" ItemsSource="{Binding Pendientes}" SelectedItem="{Binding Seleccionado, Mode=TwoWay}" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Número" Binding="{Binding NumeroCuadre}"/>
+                        <DataGridTextColumn Header="Fecha" Binding="{Binding FechaCierre, StringFormat=dd/MM/yyyy}"/>
+                        <DataGridTextColumn Header="Cajera" Binding="{Binding Cajera}"/>
+                        <DataGridTextColumn Header="Venta" Binding="{Binding VentaBruta, StringFormat=C}"/>
+                        <DataGridTextColumn Header="Efectivo contado" Binding="{Binding EfectivoContado, StringFormat=C}"/>
+                        <DataGridTextColumn Header="Diferencia" Binding="{Binding Diferencia, StringFormat=C}"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,6,0,0">
+                    <TextBlock Text="Supervisor:" VerticalAlignment="Center" Margin="0,0,6,0" FontWeight="Bold"/>
+                    <TextBox Text="{Binding Supervisor, UpdateSourceTrigger=PropertyChanged}" Width="150" Margin="0,0,8,0"/>
+                    <Button Content="Aprobar" Command="{Binding AprobarCmd}" Width="80" Margin="0,0,6,0"/>
+                    <TextBlock Text="Motivo rechazo:" VerticalAlignment="Center" Margin="8,0,6,0" FontWeight="Bold"/>
+                    <TextBox Text="{Binding MotivoRechazo, UpdateSourceTrigger=PropertyChanged}" Width="150" Margin="0,0,8,0"/>
+                    <Button Content="Rechazar" Command="{Binding RechazarCmd}" Width="80"/>
+                </StackPanel>
+            </Grid>
+        </GroupBox>
+
+        <!-- Aprobados / consolidado -->
+        <GroupBox Grid.Row="2" Header="Cuadres aprobados — consolidado" Margin="0,0,0,8">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <DataGrid Grid.Row="0" ItemsSource="{Binding Aprobados}" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Número" Binding="{Binding NumeroCuadre}"/>
+                        <DataGridTextColumn Header="Fecha" Binding="{Binding FechaCierre, StringFormat=dd/MM/yyyy}"/>
+                        <DataGridTextColumn Header="Cajera" Binding="{Binding Cajera}"/>
+                        <DataGridTextColumn Header="Venta" Binding="{Binding VentaBruta, StringFormat=C}"/>
+                        <DataGridTextColumn Header="Efectivo esp." Binding="{Binding EfectivoEsperado, StringFormat=C}"/>
+                        <DataGridTextColumn Header="Efectivo cont." Binding="{Binding EfectivoContado, StringFormat=C}"/>
+                        <DataGridTextColumn Header="Tarjetas" Binding="{Binding Tarjetas, StringFormat=C}"/>
+                        <DataGridTextColumn Header="Transferencias" Binding="{Binding Transferencias, StringFormat=C}"/>
+                        <DataGridTextColumn Header="Diferencia" Binding="{Binding Diferencia, StringFormat=C}"/>
+                        <DataGridTextColumn Header="Aprobado por" Binding="{Binding AprobadoPor}"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,6,0,0">
+                    <TextBlock Text="TOTALES:" FontWeight="Bold" Margin="0,0,12,0"/>
+                    <TextBlock Text="{Binding TotalVentas, StringFormat='Venta: {0:C}'}" FontWeight="Bold" Margin="0,0,12,0"/>
+                    <TextBlock Text="{Binding TotalEfectivoEsperado, StringFormat='Esp.: {0:C}'}" Margin="0,0,12,0"/>
+                    <TextBlock Text="{Binding TotalEfectivoContado, StringFormat='Cont.: {0:C}'}" Margin="0,0,12,0"/>
+                    <TextBlock Text="{Binding TotalDiferencia, StringFormat='Dif.: {0:C}'}" FontWeight="Bold" Margin="0,0,12,0"/>
+                    <Button Content="Generar reporte A4" Command="{Binding GenerarReporteCmd}" Width="130"/>
+                </StackPanel>
+            </Grid>
+        </GroupBox>
+
+        <!-- Reporte preview -->
+        <GroupBox Grid.Row="3" Header="Reporte (vista previa)" Margin="0,0,0,8" Visibility="{Binding ReporteTexto, Converter={StaticResource convNullVis}}">
+            <TextBox Text="{Binding ReporteTexto}" FontFamily="Consolas" FontSize="10" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/>
+        </GroupBox>
+    </Grid>
+</UserControl>

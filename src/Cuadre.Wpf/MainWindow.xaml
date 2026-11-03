@@ -4,9 +4,36 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Cuadre.Wpf"
+        xmlns:views="clr-namespace:Cuadre.Wpf.Views"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
+        Title="PuntoAparte — Cuadre de Caja"
+        Height="700" Width="1100">
     <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="220"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
 
+        <!-- Menú -->
+        <Border Grid.Column="0" Background="#F5F5F5" Padding="12">
+            <StackPanel>
+                <TextBlock Text="PUNTOAPARTE" FontWeight="Bold" FontSize="16" Margin="0,0,0,16" Foreground="#1F3864"/>
+                <TextBlock Text="CUADRE DE CAJA" FontSize="12" Foreground="#666666" Margin="0,0,0,20"/>
+
+                <Button Content="1. Apertura y movimientos" Command="{Binding IrAperturaCmd}" Height="40" Margin="0,0,0,6" HorizontalAlignment="Left" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"/>
+                <Button Content="2. Cuadre individual" Command="{Binding IrCuadreCmd}" Height="40" Margin="0,0,0,6" HorizontalAlignment="Left"/>
+                <Button Content="3. Supervisión" Command="{Binding IrSupervisionCmd}" Height="40" Margin="0,0,0,16" HorizontalAlignment="Left"/>
+
+                <Separator Margin="0,10"/>
+
+                <TextBlock Text="Estado:" FontWeight="Bold" Margin="0,0,0,4"/>
+                <TextBlock x:Name="txtEstado" Text="—" Foreground="#1F3864"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Contenido -->
+        <Border Grid.Column="1" BorderBrush="#DDDDDD" BorderThickness="1">
+            <ContentControl Content="{Binding VistaActual}"/>
+        </Border>
     </Grid>
 </Window>
