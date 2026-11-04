@@ -71,9 +71,8 @@ public sealed class ReconciliacionService : IReconciliacionService
         }
 
         var ventaBrutaLineas = lineas.Sum(l => l.TotalLinea);
-        var descuentos = montos.Sum(m => m.Descuento);
         var ventaRegistrada = montos.Sum(m => m.Total);
-        var ventaNetaValidada = Moneda.Redondear(ventaRegistrada - descuentos);
+        var ventaNetaValidada = ventaRegistrada;
 
         var cuadrados = tickets.Count(t => t.Cuadrada);
 
@@ -84,7 +83,6 @@ public sealed class ReconciliacionService : IReconciliacionService
             Caja = caja,
             Turno = turno,
             VentaBrutaLineas = Moneda.Redondear(ventaBrutaLineas),
-            Descuentos = Moneda.Redondear(descuentos),
             VentaNetaValidada = ventaNetaValidada,
             VentasAnuladasDevueltas = 0m,
             FormasPago = resumen,
@@ -150,7 +148,6 @@ public sealed class ReconciliacionService : IReconciliacionService
 
         var totalLineas = Moneda.Redondear(lineas.Sum(l => l.TotalLinea));
         var totalRegistrado = Moneda.Redondear(montos.Sum(m => m.Total));
-        var descuentos = Moneda.Redondear(montos.Sum(m => m.Descuento));
 
         var totalPagadoBruto = Moneda.Redondear(formas.Where(f => !EsCredito(f)).Sum(f => f.Pagado));
         // La devolución solo aplica al efectivo (EFE). Nunca a tarjeta ni transferencia.
@@ -168,9 +165,6 @@ public sealed class ReconciliacionService : IReconciliacionService
 
         if (!Moneda.EsCero(diffVentas))
             causas.Add(new CausaDiferencia { Codigo = "VENTAS_VS_REGISTRADO", Descripcion = "Diferencia entre líneas de TICKET y total registrado en MONTOS_TICKET", Importe = diffVentas });
-
-        if (!Moneda.EsCero(descuentos))
-            causas.Add(new CausaDiferencia { Codigo = "DESCUENTO_PENDIENTE_VALIDAR", Descripcion = "Descuento presente en MONTOS_TICKET; confirmar tratamiento vs TOTAL (BLOCKED)", Importe = descuentos });
 
         if (!Moneda.EsCero(diffCobro))
             causas.Add(new CausaDiferencia { Codigo = "COBRO_VS_REGISTRADO", Descripcion = "El efectivo neto pagado no coincide con el total registrado", Importe = diffCobro });

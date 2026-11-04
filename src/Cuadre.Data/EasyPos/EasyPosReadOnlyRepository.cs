@@ -49,7 +49,7 @@ public sealed class EasyPosReadOnlyRepository : IEasyPosReadOnlyRepository
     {
         var lista = new List<MontoTicketDto>();
         const string sql = """
-            SELECT CAJA, USUARIO, FECHA, TICKET, TOTAL, DESCUENTO
+            SELECT CAJA, USUARIO, FECHA, TICKET, TOTAL
             FROM dbo.MONTOS_TICKET
             WHERE FECHA >= @inicio AND FECHA < @fin
             ORDER BY CAJA, FECHA, TICKET
@@ -69,7 +69,6 @@ public sealed class EasyPosReadOnlyRepository : IEasyPosReadOnlyRepository
                 Fecha = rd.GetField<DateTime>("FECHA"),
                 Ticket = rd.GetNullableString("TICKET"),
                 Total = rd.GetField<decimal>("TOTAL"),
-                Descuento = rd.GetField<decimal>("DESCUENTO"),
             });
         }
         return lista;

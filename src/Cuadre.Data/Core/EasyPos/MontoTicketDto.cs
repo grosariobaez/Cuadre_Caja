@@ -7,5 +7,4 @@ public record MontoTicketDto
     public DateTime Fecha { get; init; }
     public string? Ticket { get; init; }
     public decimal Total { get; init; }
-    public decimal Descuento { get; init; }
 }

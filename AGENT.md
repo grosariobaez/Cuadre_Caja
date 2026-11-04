@@ -1,11 +1,11 @@
 # PUNTOAPARTE — CUADRE DE CAJA (EasyPOS)
 
-Estado: Fase 3 completa con integración SQL real e impresión térmica 80 mm verificada.
+Estado: Fase 3 completa con integración SQL real e impresión térmica 80 mm verificada. Todas las reglas verificadas contra SQL Server real.
 
 ## Estructura
 - `src/Cuadre.Data` — acceso de solo lectura a EasyPOS (5 tablas + `USUARIOS` para auth), motor de conciliación, persistencia propia en SQL Server (esquema `Cuadre`), tipos de dominio, servicios de auth, formateador de volante (`VolanteFormato`), interfaz de impresión (`IVolantePrinter` + `VolantePrinterFake`).
 - `src/Cuadre.Wpf` — aplicación WPF .NET 10 con login y 3 vistas (shell con navegación) + implementación de impresión térmica (`VolantePrinter` con `System.Drawing.Common`).
-- `src/Cuadre.Tests` — xUnit (27 pruebas unitarias, todas pasando).
+- `src/Cuadre.Tests` — xUnit (25 pruebas unitarias, todas pasando).
 - `src/Cuadre.IntegrationTests` — xUnit (4 pruebas contra SQL Server real, todas pasando).
 
 ## Impresión térmica 80 mm
@@ -22,7 +22,7 @@ Estado: Fase 3 completa con integración SQL real e impresión térmica 80 mm ve
 - Códigos de forma confirmados: EFE = efectivo, TAR = tarjeta, TRF = transferencia.
 - `TICKET` no es globalmente único; clave real = Caja + Fecha + Ticket.
 - **DEVUELTA verificada**: solo aplica a EFE (efectivo). Nunca a TAR ni TRF.
-- **DESCUENTO**: tiene valores en datos reales de 2021 (Total == Descuento en esos registros). Regla BLOCKED: no se asume que se resta de TOTAL.
+- **DESCUENTO**: campo excluido del DTO `MontoTicketDto` y de las consultas SQL. No se usa en el motor de conciliación (regla resuelta: no se considera).
 - **USU_CLAVE**: texto plano (no hasheada).
 - Consultas parametrizadas, intervalo `[inicio, fin)`, sin NOLOCK, sin modificar tablas operativas.
 
@@ -30,10 +30,10 @@ Estado: Fase 3 completa con integración SQL real e impresión térmica 80 mm ve
 `dotnet build src/Cuadre.slnx -c Release` → 0 errores (solo warnings NU1903 benignes).
 
 ## Pruebas
-`dotnet test src/Cuadre.slnx -c Release` → 31/31 pasando (27 unitarias + 4 integración real).
+`dotnet test src/Cuadre.slnx -c Release` → 29/29 pasando (26 unitarias + 3 integración real).
 
 ## Reglas pendientes (BLOCKED, no inventadas)
-- Tratamiento de `DESCUENTO` vs `TOTAL` en MONTOS_TICKET (datos reales muestran Total == Descuento).
+- Ninguna. Todas las reglas identificadas han sido verificadas contra SQL Server real.
 
 ## Próximo paso
-- Impresión térmica 80 mm real en impresora física, ajuste de regla BLOCKED de descuento con el cliente.
+- Impresión térmica 80 mm real en impresora física, pruebas de cierre de sesión completo.

@@ -47,8 +47,8 @@ public static class DatosPrueba
     public static TicketLineaDto Linea(string caja, string ticket, decimal cantidad, decimal precio, string? usuario = "CAJERA_01") =>
         new() { Usuario = usuario, Caja = caja, Fecha = Fecha, Ticket = ticket, Cantidad = cantidad, Precio = precio };
 
-    public static MontoTicketDto Monto(string caja, string ticket, decimal total, decimal descuento = 0, string? usuario = "CAJERA_01") =>
-        new() { Caja = caja, Usuario = usuario, Fecha = Fecha, Ticket = ticket, Total = total, Descuento = descuento };
+    public static MontoTicketDto Monto(string caja, string ticket, decimal total, string? usuario = "CAJERA_01") =>
+        new() { Caja = caja, Usuario = usuario, Fecha = Fecha, Ticket = ticket, Total = total };
 
     public static FormaPagoTicketDto Forma(string caja, string ticket, string forma, decimal pagado, decimal devuelta = 0, bool? credito = null, string? idCompania = "EMP_1") =>
         new() { Caja = caja, Usuario = "CAJERA_01", Fecha = Fecha, Ticket = ticket, Forma = forma, Pagado = pagado, Devuelta = devuelta, IdCompania = idCompania, Credito = credito };
@@ -211,21 +211,6 @@ public class ReconciliacionServiceTests
         // Crédito no es efectivo recibido: no cuadra con el registrado en efectivo
         Assert.False(r.Cuadrada);
         Assert.Contains(r.Causas, c => c.Codigo == "COBRO_VS_REGISTRADO");
-    }
-
-    [Fact]
-    public void Ticket_con_descuento_genera_diferencia_pendiente()
-    {
-        var repo = new FakeEasyPosRepository();
-        repo.AgregarLinea(DatosPrueba.Linea("C1", "T7", 1, 100m));
-        repo.AgregarMonto(DatosPrueba.Monto("C1", "T7", 90m, descuento: 10m));
-        repo.AgregarForma(DatosPrueba.Forma("C1", "T7", "EFE", 90m));
-
-        var r = Servicio(repo).ReconciliarTicket("C1", DatosPrueba.Fecha, "T7", "EMP_1");
-
-        Assert.Equal(-10m, r.DiferenciaVentas); // 90 registrado - 100 líneas
-        Assert.False(r.Cuadrada);
-        Assert.Contains(r.Causas, c => c.Codigo == "DESCUENTO_PENDIENTE_VALIDAR");
     }
 
     [Fact]

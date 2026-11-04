@@ -36,7 +36,7 @@ public record ReconciliacionResumenMedio { public MedioPago Medio { get; init; }
 public record ReconciliacionDiaria
 {
     public string? Empresa { get; init; } public DateTime Fecha { get; init; } public string? Caja { get; init; } public string? Turno { get; init; } public string? Cajera { get; init; }
-    public decimal VentaBrutaLineas { get; init; } public decimal Descuentos { get; init; } public decimal VentaNetaValidada { get; init; } public decimal VentasAnuladasDevueltas { get; init; }
+    public decimal VentaBrutaLineas { get; init; } public decimal VentaNetaValidada { get; init; } public decimal VentasAnuladasDevueltas { get; init; }
     public IReadOnlyList<ReconciliacionResumenMedio> FormasPago { get; init; } = Array.Empty<ReconciliacionResumenMedio>();
     public decimal EfectivoNeto => FormasPago.FirstOrDefault(f => f.Medio == MedioPago.Efectivo)?.Importe ?? 0m;
     public decimal Tarjetas => FormasPago.FirstOrDefault(f => f.Medio == MedioPago.Tarjeta)?.Importe ?? 0m;

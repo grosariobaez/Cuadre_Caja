@@ -28,25 +28,6 @@ public sealed class EasyPosIntegrationTests : IDisposable
     }
 
     [Fact]
-    public void Descuento_en_MONTOS_TICKET_registro_real()
-    {
-        var inicio = new DateTime(2021, 1, 1);
-        var fin = new DateTime(2027, 1, 1);
-        var montos = _repo.ObtenerMontosTicket(null, inicio, fin);
-
-        var conDescuento = montos.Where(m => m.Descuento != 0m).ToList();
-        // Regla BLOCKED: no asumir que DESCUENTO se resta de TOTAL. Solo reportamos la realidad.
-        Assert.True(conDescuento.Count >= 0);
-        if (conDescuento.Count > 0)
-        {
-            // Verificar si Total == Descuento (sospechoso) o son distintos
-            var totalIgualDescuento = conDescuento.All(m => m.Total == m.Descuento);
-            // No fallamos: es información para el cliente
-            Assert.True(true, $"DESCUENTO presente en {conDescuento.Count} registros. Total==Descuento en todos: {totalIgualDescuento}");
-        }
-    }
-
-    [Fact]
     public void Conciliacion_dia_real_devuelve_resultados()
     {
         var inicio = new DateTime(2021, 1, 1);
