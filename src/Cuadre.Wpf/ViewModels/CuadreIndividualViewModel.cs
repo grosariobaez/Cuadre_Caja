@@ -7,6 +7,7 @@ using Cuadre.Core;
 using Cuadre.Core.Reconciliacion;
 using Cuadre.Data;
 using Cuadre.Data.Persistencia;
+using Cuadre.Wpf.Services;
 
 namespace Cuadre.Wpf.ViewModels;
 
@@ -14,6 +15,7 @@ public class CuadreIndividualViewModel : ObservableObject, IDisposable
 {
     private readonly IReconciliacionService _recon;
     private readonly ICuadreWriteRepository _writeRepo;
+    private readonly IVolantePrinter _volantePrinter;
     private int? _sesionId;
 
     public bool Cargado => _reconciliacion != null;
@@ -95,10 +97,11 @@ public class CuadreIndividualViewModel : ObservableObject, IDisposable
     public RelayCommand GuardarCuadreCmd { get; }
     public RelayCommand ImprimirVolanteCmd { get; }
 
-    public CuadreIndividualViewModel(IReconciliacionService recon, ICuadreWriteRepository writeRepo)
+    public CuadreIndividualViewModel(IReconciliacionService recon, ICuadreWriteRepository writeRepo, IVolantePrinter volantePrinter)
     {
         _recon = recon;
         _writeRepo = writeRepo;
+        _volantePrinter = volantePrinter;
 
         var dens = new[] { 1000m, 500m, 200m, 100m, 50m, 20m, 10m, 5m, 2m, 1m, 0.50m, 0.20m, 0.10m, 0.05m };
         foreach (var v in dens)
@@ -173,62 +176,41 @@ public class CuadreIndividualViewModel : ObservableObject, IDisposable
 
     private void ImprimirVolante()
     {
-        var texto = GenerarVolante();
+        if (!Cargado || _sesionId is null) return;
+
+        var datos = new VolanteDatos(
+            Empresa: _sesion.Empresa,
+            NumeroCuadre: null,
+            Fecha: DateTime.Now,
+            Caja: _sesion.Caja,
+            Turno: _sesion.Turno,
+            Cajera: _sesion.Cajera,
+            Supervisor: _sesion.Supervisor,
+            TotalFondo: TotalFondo,
+            VentaBrutaLineas: Reconciliacion!.VentaBrutaLineas,
+            EfectivoNeto: Reconciliacion.EfectivoNeto,
+            Tarjetas: Reconciliacion.Tarjetas,
+            Transferencias: Reconciliacion.Transferencias,
+            Credito: Reconciliacion.Credito,
+            Otros: Reconciliacion.Otros,
+            TotalEntradas: TotalEntradas,
+            TotalDesembolsos: TotalDesembolsos,
+            TotalRetiros: TotalRetiros,
+            TotalEntregas: TotalEntregas,
+            EfectivoEsperado: EfectivoEsperado,
+            EfectivoContado: EfectivoContado,
+            Diferencia: Diferencia,
+            EstadoDiferencia: EstadoDiferencia,
+            Observaciones: Observaciones
+        );
+
+        var texto = VolanteFormato.Generar(datos);
         VolanteTexto = texto;
         Notificar(nameof(VolanteTexto));
-        ImprimirSolicitado?.Invoke(this, texto);
+        _volantePrinter.Imprimir(texto);
     }
 
     public string? VolanteTexto { get; private set; }
-    public event EventHandler<string>? ImprimirSolicitado;
-
-    private string GenerarVolante()
-    {
-        var r = Reconciliacion!;
-        var s = _sesion!;
-        var lines = new List<string>
-        {
-            "========================================",
-            "      CUADRE DE CAJA — VOLANTE          ",
-            "========================================",
-            $"Empresa:      {s.Empresa}",
-            $"Número:       (por asignar)",
-            $"Fecha:        {DateTime.Now:dd/MM/yyyy HH:mm}",
-            $"Caja:         {s.Caja}   Turno: {s.Turno}",
-            $"Cajera:       {s.Cajera}",
-            $"Supervisor:   {s.Supervisor}",
-            "----------------------------------------",
-            "FONDO INICIAL:",
-            $"  Total fondo: {s.TotalFondo:C}",
-            "",
-            "VENTAS Y FORMAS DE PAGO:",
-            $"  Venta bruta (líneas): {r.VentaBrutaLineas:C}",
-            $"  Efectivo neto:        {r.EfectivoNeto:C}",
-            $"  Tarjetas:             {r.Tarjetas:C}",
-            $"  Transferencias:       {r.Transferencias:C}",
-            $"  Crédito:              {r.Credito:C}",
-            $"  Otros:                {r.Otros:C}",
-            "",
-            "MOVIMIENTOS:",
-            $"  Entradas:   {TotalEntradas:C}",
-            $"  Desembolsos:{TotalDesembolsos:C}",
-            $"  Retiros:    {TotalRetiros:C}",
-            "",
-            "EFECTIVO:",
-            $"  Esperado:   {EfectivoEsperado:C}",
-            $"  Contado:    {EfectivoContado:C}",
-            $"  Diferencia: {Diferencia:C}  [{EstadoDiferencia}]",
-            "",
-            "OBSERVACIONES:",
-            $"  {Observaciones}",
-            "",
-            "ENTREGADO POR: ________________________   (Cajera)",
-            "RECIBIDO POR:  ________________________   (Supervisor)",
-            "",
-            "========================================",
-        };
-        return string.Join("\n", lines);
-    }
 
     public void Dispose()
     {

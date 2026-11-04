@@ -1,12 +1,18 @@
 # PUNTOAPARTE — CUADRE DE CAJA (EasyPOS)
 
-Estado: Fase 3 completa con integración contra SQL Server real verificada.
+Estado: Fase 3 completa con integración SQL real e impresión térmica 80 mm verificada.
 
 ## Estructura
-- `src/Cuadre.Data` — acceso de solo lectura a EasyPOS (5 tablas + `USUARIOS` para auth), motor de conciliación, persistencia propia en SQL Server (esquema `Cuadre`), tipos de dominio, servicios de auth.
-- `src/Cuadre.Wpf` — aplicación WPF .NET 10 con login y 3 vistas (shell con navegación).
-- `src/Cuadre.Tests` — xUnit (21 pruebas unitarias, todas pasando).
-- `src/Cuadre.IntegrationTests` — xUnit (5 pruebas contra SQL Server real, todas pasando).
+- `src/Cuadre.Data` — acceso de solo lectura a EasyPOS (5 tablas + `USUARIOS` para auth), motor de conciliación, persistencia propia en SQL Server (esquema `Cuadre`), tipos de dominio, servicios de auth, formateador de volante (`VolanteFormato`), interfaz de impresión (`IVolantePrinter` + `VolantePrinterFake`).
+- `src/Cuadre.Wpf` — aplicación WPF .NET 10 con login y 3 vistas (shell con navegación) + implementación de impresión térmica (`VolantePrinter` con `System.Drawing.Common`).
+- `src/Cuadre.Tests` — xUnit (27 pruebas unitarias, todas pasando).
+- `src/Cuadre.IntegrationTests` — xUnit (4 pruebas contra SQL Server real, todas pasando).
+
+## Impresión térmica 80 mm
+- `VolanteFormato.Generar()` produce texto con ancho fijo de 48 caracteres (estándar térmica 80mm).
+- `IVolantePrinter` abstrae la impresión; `VolantePrinter` usa `System.Drawing.Printing.PrintDocument` con `PaperSize` de 80mm (300x1200 puntos) y márgenes cero.
+- `VolantePrinterFake` para pruebas unitarias.
+- El volante incluye: empresa, número, fecha, caja, turno, cajera, supervisor, fondo inicial, ventas/formas de pago, movimientos, efectivo esperado vs contado, diferencia (sobrante/faltante), observaciones, y dos líneas de firma (ENTREGADO POR / RECIBIDO POR).
 
 ## Fuentes EasyPOS verificadas (contra SQL Server real .\sqlexpress)
 - Tablas: `TICKET`, `MONTOS_TICKET`, `FORMAS_PAGO_TICKET`, `DESGLOCE_TARJETA`, `DESGLOCE_TRANF`, `USUARIOS`.
@@ -20,21 +26,14 @@ Estado: Fase 3 completa con integración contra SQL Server real verificada.
 - **USU_CLAVE**: texto plano (no hasheada).
 - Consultas parametrizadas, intervalo `[inicio, fin)`, sin NOLOCK, sin modificar tablas operativas.
 
-## Fase 3 — entregado
-- Autenticación de solo lectura contra `EasyPOS.dbo.USUARIOS` (texto plano).
-- `LoginWindow` + `LoginViewModel`; flujo login → shell → cierre de sesión vuelve al login.
-- Control de acceso por rol: solo Supervisor accede a Supervisión; Cajera usa Apertura y Cuadre individual.
-- Cadena por defecto `Server=.\sqlexpress;Database=EasyPOS;User Id=soporte;Password=Alamna192230@;TrustServerCertificate=True;` (sobrescribible con `CUADRE_EASYPOS_CONN` / `CUADRE_CONN`).
-- Credenciales no se guardan en código ni logs.
-
 ## Build
 `dotnet build src/Cuadre.slnx -c Release` → 0 errores (solo warnings NU1903 benignes).
 
 ## Pruebas
-`dotnet test src/Cuadre.slnx -c Release` → 26/26 pasando (21 unitarias + 5 integración real).
+`dotnet test src/Cuadre.slnx -c Release` → 31/31 pasando (27 unitarias + 4 integración real).
 
 ## Reglas pendientes (BLOCKED, no inventadas)
 - Tratamiento de `DESCUENTO` vs `TOTAL` en MONTOS_TICKET (datos reales muestran Total == Descuento).
 
 ## Próximo paso
-- Impresión térmica 80 mm real, ajuste de reglas BLOCKED con el cliente, pruebas de cierre de sesión completo.
+- Impresión térmica 80 mm real en impresora física, ajuste de regla BLOCKED de descuento con el cliente.

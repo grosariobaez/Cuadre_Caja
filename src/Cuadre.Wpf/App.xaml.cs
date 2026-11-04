@@ -42,8 +42,8 @@ public partial class App : Application
 
             var vmSesion = new SesionCajaViewModel(writeRepo, easyPos);
             var ctrlSesion = new SesionCajaControl { DataContext = vmSesion };
-            var vmCuadre = new CuadreIndividualViewModel(recon, writeRepo);
-            var ctrlCuadre = new CuadreIndividualView { DataContext = vmCuadre };
+        var vmCuadre = new CuadreIndividualViewModel(recon, writeRepo, new VolantePrinter());
+        var ctrlCuadre = new CuadreIndividualView { DataContext = vmCuadre };
             var vmSupervision = new SupervisionViewModel(writeRepo);
             var ctrlSupervision = new SupervisionView { DataContext = vmSupervision };
 
