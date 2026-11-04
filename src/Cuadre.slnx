@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="Cuadre.Data/Cuadre.Data.csproj" />
+  <Project Path="Cuadre.IntegrationTests/Cuadre.IntegrationTests.csproj" />
   <Project Path="Cuadre.Tests/Cuadre.Tests.csproj" />
   <Project Path="Cuadre.Wpf/Cuadre.Wpf.csproj" />
 </Solution>

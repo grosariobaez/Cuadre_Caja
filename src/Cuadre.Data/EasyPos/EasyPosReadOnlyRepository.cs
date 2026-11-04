@@ -52,14 +52,12 @@ public sealed class EasyPosReadOnlyRepository : IEasyPosReadOnlyRepository
             SELECT CAJA, USUARIO, FECHA, TICKET, TOTAL, DESCUENTO
             FROM dbo.MONTOS_TICKET
             WHERE FECHA >= @inicio AND FECHA < @fin
-              AND (@idCompania IS NULL OR IDCOMPANIA = @idCompania)
             ORDER BY CAJA, FECHA, TICKET
             """;
         using var cn = CrearConexion();
         using var cmd = new SqlCommand(sql, cn);
         cmd.Parameters.AddWithValue("@inicio", inicio);
         cmd.Parameters.AddWithValue("@fin", fin);
-        cmd.Parameters.AddWithValue("@idCompania", (object?)idCompania ?? DBNull.Value);
         cn.Open();
         using var rd = cmd.ExecuteReader();
         while (rd.Read())
@@ -205,14 +203,24 @@ internal static class DataReaderExtensions
     public static string? GetNullableString(this SqlDataReader rd, string nombre)
     {
         var idx = rd.GetOrdinal(nombre);
-        return rd.IsDBNull(idx) ? null : rd.GetString(idx);
+        if (rd.IsDBNull(idx)) return null;
+        var val = rd.GetValue(idx);
+        return Convert.ToString(val, System.Globalization.CultureInfo.InvariantCulture);
     }
 
     public static bool? GetNullableBoolean(this SqlDataReader rd, string nombre)
     {
         var idx = rd.GetOrdinal(nombre);
-        return rd.IsDBNull(idx) ? null : rd.GetBoolean(idx);
+        if (rd.IsDBNull(idx)) return null;
+        var val = rd.GetValue(idx);
+        return Convert.ToBoolean(val, System.Globalization.CultureInfo.InvariantCulture);
     }
 
-    public static T GetField<T>(this SqlDataReader rd, string nombre) => rd.GetFieldValue<T>(rd.GetOrdinal(nombre));
+    public static T GetField<T>(this SqlDataReader rd, string nombre)
+    {
+        var idx = rd.GetOrdinal(nombre);
+        if (rd.IsDBNull(idx)) return default!;
+        var val = rd.GetValue(idx);
+        return (T)Convert.ChangeType(val, typeof(T), System.Globalization.CultureInfo.InvariantCulture);
+    }
 }
