@@ -153,14 +153,15 @@ public sealed class ReconciliacionService : IReconciliacionService
         var descuentos = Moneda.Redondear(montos.Sum(m => m.Descuento));
 
         var totalPagadoBruto = Moneda.Redondear(formas.Where(f => !EsCredito(f)).Sum(f => f.Pagado));
-        var totalDevuelta = Moneda.Redondear(formas.Sum(f => f.Devuelta));
+        // La devolución solo aplica al efectivo (EFE). Nunca a tarjeta ni transferencia.
+        var totalDevuelta = Moneda.Redondear(formas.Where(f => EsEfectivo(f) && !EsCredito(f)).Sum(f => f.Devuelta));
         var totalPagadoNeto = Moneda.Redondear(totalPagadoBruto - totalDevuelta);
 
         var efectivoNeto = Moneda.Redondear(formas.Where(f => EsEfectivo(f) && !EsCredito(f)).Sum(f => f.Pagado - f.Devuelta));
         var tarjetasImporte = Moneda.Redondear(formas.Where(f => EsTarjeta(f) && !EsCredito(f)).Sum(f => f.Pagado));
         var transferenciasImporte = Moneda.Redondear(formas.Where(f => EsTransferencia(f) && !EsCredito(f)).Sum(f => f.Pagado));
         var creditoImporte = Moneda.Redondear(formas.Where(f => EsCredito(f)).Sum(f => f.Pagado));
-        var otrosImporte = Moneda.Redondear(formas.Where(f => !EsEfectivo(f) && !EsTarjeta(f) && !EsTransferencia(f) && !EsCredito(f)).Sum(f => f.Pagado - f.Devuelta));
+        var otrosImporte = Moneda.Redondear(formas.Where(f => !EsEfectivo(f) && !EsTarjeta(f) && !EsTransferencia(f) && !EsCredito(f)).Sum(f => f.Pagado));
 
         var diffVentas = Moneda.Redondear(totalRegistrado - totalLineas);
         var diffCobro = Moneda.Redondear(totalPagadoNeto - totalRegistrado);

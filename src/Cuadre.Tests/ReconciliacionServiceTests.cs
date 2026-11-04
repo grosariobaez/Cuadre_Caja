@@ -143,6 +143,60 @@ public class ReconciliacionServiceTests
     }
 
     [Fact]
+    public void Ticket_pago_mixtos_devuelta_solo_en_efectivo_cuadrado()
+    {
+        var repo = new FakeEasyPosRepository();
+        repo.AgregarLinea(DatosPrueba.Linea("C1", "T10", 1, 200m));
+        repo.AgregarMonto(DatosPrueba.Monto("C1", "T10", 200m));
+        // Efectivo con devolución, tarjeta sin devolución. Neto total = 150 + 50 = 200.
+        repo.AgregarForma(DatosPrueba.Forma("C1", "T10", "EFE", 160m, devuelta: 10m));
+        repo.AgregarForma(DatosPrueba.Forma("C1", "T10", "TAR", 50m));
+
+        var r = Servicio(repo).ReconciliarTicket("C1", DatosPrueba.Fecha, "T10", "EMP_1");
+
+        Assert.True(r.Cuadrada);
+        Assert.Equal(150m, r.EfectivoNeto); // 160 pagado - 10 devuelta
+        Assert.Equal(50m, r.Tarjetas);
+        Assert.Equal(210m, r.TotalPagadoBruto); // 160 + 50
+        Assert.Equal(10m, r.TotalDevuelta); // solo del efectivo
+        Assert.Empty(r.Causas);
+    }
+
+    [Fact]
+    public void Ticket_pago_mixtos_transferencia_sin_devuelta_cuadrado()
+    {
+        var repo = new FakeEasyPosRepository();
+        repo.AgregarLinea(DatosPrueba.Linea("C1", "T11", 1, 200m));
+        repo.AgregarMonto(DatosPrueba.Monto("C1", "T11", 200m));
+        repo.AgregarForma(DatosPrueba.Forma("C1", "T11", "EFE", 100m));
+        repo.AgregarForma(DatosPrueba.Forma("C1", "T11", "TRA", 100m));
+
+        var r = Servicio(repo).ReconciliarTicket("C1", DatosPrueba.Fecha, "T11", "EMP_1");
+
+        Assert.True(r.Cuadrada);
+        Assert.Equal(100m, r.EfectivoNeto);
+        Assert.Equal(100m, r.Transferencias);
+        Assert.Empty(r.Causas);
+    }
+
+    [Fact]
+    public void Ticket_tarjeta_con_devuelta_no_resta_efectivo()
+    {
+        var repo = new FakeEasyPosRepository();
+        repo.AgregarLinea(DatosPrueba.Linea("C1", "T12", 1, 90m));
+        repo.AgregarMonto(DatosPrueba.Monto("C1", "T12", 90m));
+        // Tarjeta con devolución (dato anómalo): la devolución no se resta del pagado neto.
+        repo.AgregarForma(DatosPrueba.Forma("C1", "T12", "TAR", 100m, devuelta: 10m));
+
+        var r = Servicio(repo).ReconciliarTicket("C1", DatosPrueba.Fecha, "T12", "EMP_1");
+
+        Assert.False(r.Cuadrada);
+        Assert.Equal(0m, r.EfectivoNeto);
+        Assert.Equal(100m, r.Tarjetas);
+        Assert.Equal(10m, r.DiferenciaCobro); // 100 pagado neto - 90 registrado
+    }
+
+    [Fact]
     public void Ticket_venta_a_credito_no_es_efectivo()
     {
         var repo = new FakeEasyPosRepository();
