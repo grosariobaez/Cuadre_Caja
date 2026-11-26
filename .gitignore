@@ -10,3 +10,8 @@ project.assets.json
 project.nuget.cache
 .csproj.nuget.g.*
 NuGet.Config
+
+publish/
+installer_output/
+appsettings.local.json
+*.log

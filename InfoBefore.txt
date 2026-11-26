@@ -1,0 +1,16 @@
+PUNTOAPARTE — CUADRE DE CAJA
+============================
+
+Sistema de cuadre de caja integrado con EasyPOS.
+
+Durante la instalación se le solicitará la información de conexión a SQL Server:
+- Servidor SQL Server
+- Base de datos (ej. EasyPOS)
+- Usuario de SQL
+- Contraseña de SQL
+
+Estos datos se guardarán en el archivo appsettings.json de la aplicación.
+
+Requisitos:
+- .NET 10 Runtime (instalado automáticamente si no está presente)
+- Acceso a SQL Server EasyPOS
