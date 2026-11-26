@@ -84,24 +84,7 @@ public class SupervisionViewModel : ObservableObject, IDisposable
     {
         Pendientes.Clear();
         foreach (var c in _writeRepo.ObtenerCuadresPendientes())
-        {
-            Pendientes.Add(new CuadreResumenVm
-            {
-                Id = c.Id,
-                NumeroCuadre = c.NumeroCuadre,
-                Caja = string.Empty, // no disponible en Cuadre, se podría join
-                FechaCierre = c.FechaCierre,
-                Cajera = c.EntregadoPor,
-                VentaBruta = c.VentaBrutaLineas,
-                EfectivoEsperado = c.EfectivoEsperado,
-                EfectivoContado = c.EfectivoContado,
-                Tarjetas = c.Tarjetas,
-                Transferencias = c.Transferencias,
-                Desembolsos = 0m, // no disponible directamente
-                Estado = c.Estado,
-                AprobadoPor = c.AprobadoPor,
-            });
-        }
+            Pendientes.Add(CrearResumen(c));
         Notificar(nameof(Pendientes));
     }
 
@@ -110,24 +93,7 @@ public class SupervisionViewModel : ObservableObject, IDisposable
         Aprobados.Clear();
         var caja = string.IsNullOrWhiteSpace(FiltroCaja) ? null : FiltroCaja;
         foreach (var c in _writeRepo.ObtenerCuadresAprobados(FechaInicio, FechaFin, caja))
-        {
-            Aprobados.Add(new CuadreResumenVm
-            {
-                Id = c.Id,
-                NumeroCuadre = c.NumeroCuadre,
-                Caja = string.Empty,
-                FechaCierre = c.FechaCierre,
-                Cajera = c.EntregadoPor,
-                VentaBruta = c.VentaBrutaLineas,
-                EfectivoEsperado = c.EfectivoEsperado,
-                EfectivoContado = c.EfectivoContado,
-                Tarjetas = c.Tarjetas,
-                Transferencias = c.Transferencias,
-                Desembolsos = 0m,
-                Estado = c.Estado,
-                AprobadoPor = c.AprobadoPor,
-            });
-        }
+            Aprobados.Add(CrearResumen(c));
         Notificar(nameof(Aprobados));
         Notificar(nameof(TotalVentas));
         Notificar(nameof(TotalEfectivoEsperado));
@@ -137,6 +103,27 @@ public class SupervisionViewModel : ObservableObject, IDisposable
         Notificar(nameof(TotalTransferencias));
         Notificar(nameof(TotalDesembolsos));
         GenerarReporteCmd.RaiseCanExecuteChanged();
+    }
+
+    private CuadreResumenVm CrearResumen(Cuadre.Data.Persistencia.Cuadre c)
+    {
+        var movimientos = _writeRepo.ObtenerMovimientosSesion(c.SesionCajaId);
+        return new CuadreResumenVm
+        {
+            Id = c.Id,
+            NumeroCuadre = c.NumeroCuadre,
+            Caja = c.Caja ?? string.Empty,
+            FechaCierre = c.FechaCierre,
+            Cajera = c.EntregadoPor,
+            VentaBruta = c.VentaBrutaLineas,
+            EfectivoEsperado = c.EfectivoEsperado,
+            EfectivoContado = c.EfectivoContado,
+            Tarjetas = c.Tarjetas,
+            Transferencias = c.Transferencias,
+            Desembolsos = movimientos.Where(m => m.Tipo == TipoMovimiento.Desembolso).Sum(m => m.Importe),
+            Estado = c.Estado,
+            AprobadoPor = c.AprobadoPor,
+        };
     }
 
     private void Aprobar()

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.Linq;
 using System.Windows.Input;
 using Cuadre.Core;
@@ -13,8 +14,21 @@ public class DenominacionVm : ObservableObject
 {
     public decimal Valor { get; init; }
     private int _cantidad;
-    public int Cantidad { get => _cantidad; set => Set(ref _cantidad, value); }
+    public int Cantidad
+    {
+        get => _cantidad;
+        set
+        {
+            if (Set(ref _cantidad, value))
+            {
+                Notificar(nameof(Importe));
+                ImporteCambiado?.Invoke(this, EventArgs.Empty);
+            }
+        }
+    }
     public decimal Importe => Moneda.Redondear(Valor * Cantidad);
+
+    public event EventHandler? ImporteCambiado;
 }
 
 public class MovimientoVm : ObservableObject
@@ -35,22 +49,22 @@ public class SesionCajaViewModel : ObservableObject, IDisposable
     public bool SesionAbierta => _sesionId.HasValue;
 
     private string _empresa = string.Empty;
-    public string Empresa { get => _empresa; set => Set(ref _empresa, value); }
+    public string Empresa { get => _empresa; set { if (Set(ref _empresa, value)) AbrirSesionCmd.RaiseCanExecuteChanged(); } }
 
     private DateTime _fechaOperativa = DateTime.Today;
-    public DateTime FechaOperativa { get => _fechaOperativa; set => Set(ref _fechaOperativa, value); }
+    public DateTime FechaOperativa { get => _fechaOperativa; set { if (Set(ref _fechaOperativa, value)) AbrirSesionCmd.RaiseCanExecuteChanged(); } }
 
     private string _turno = string.Empty;
-    public string Turno { get => _turno; set => Set(ref _turno, value); }
+    public string Turno { get => _turno; set { if (Set(ref _turno, value)) AbrirSesionCmd.RaiseCanExecuteChanged(); } }
 
     private string _caja = string.Empty;
-    public string Caja { get => _caja; set => Set(ref _caja, value); }
+    public string Caja { get => _caja; set { if (Set(ref _caja, value)) AbrirSesionCmd.RaiseCanExecuteChanged(); } }
 
     private string _cajera = string.Empty;
-    public string Cajera { get => _cajera; set => Set(ref _cajera, value); }
+    public string Cajera { get => _cajera; set { if (Set(ref _cajera, value)) AbrirSesionCmd.RaiseCanExecuteChanged(); } }
 
     private string _supervisor = string.Empty;
-    public string Supervisor { get => _supervisor; set => Set(ref _supervisor, value); }
+    public string Supervisor { get => _supervisor; set { if (Set(ref _supervisor, value)) AbrirSesionCmd.RaiseCanExecuteChanged(); } }
 
     public ObservableCollection<DenominacionVm> Denominaciones { get; } = new();
     public ObservableCollection<MovimientoVm> Movimientos { get; } = new();
@@ -97,6 +111,27 @@ public class SesionCajaViewModel : ObservableObject, IDisposable
         }, _ => SesionAbierta);
 
         GuardarMovimientoCmd = new RelayCommand(_ => GuardarMovimiento(), _ => SesionAbierta && MovimientoSeleccionado is { Importe: > 0 } && !string.IsNullOrWhiteSpace(MovimientoSeleccionado?.Concepto));
+
+        Denominaciones.CollectionChanged += Denominaciones_CollectionChanged;
+    }
+
+    private void Denominaciones_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (e.NewItems is not null)
+            foreach (DenominacionVm denominacion in e.NewItems)
+                denominacion.ImporteCambiado += OnDenominacionCambiada;
+
+        if (e.OldItems is not null)
+            foreach (DenominacionVm denominacion in e.OldItems)
+                denominacion.ImporteCambiado -= OnDenominacionCambiada;
+
+        OnDenominacionCambiada(sender, EventArgs.Empty);
+    }
+
+    private void OnDenominacionCambiada(object? sender, EventArgs e)
+    {
+        Notificar(nameof(TotalFondo));
+        AbrirSesionCmd.RaiseCanExecuteChanged();
     }
 
     private bool PuedeAbrir()
@@ -132,7 +167,16 @@ public class SesionCajaViewModel : ObservableObject, IDisposable
                 ValorDenominacion = d.Valor,
                 Cantidad = d.Cantidad,
             }).ToList();
-            _sesionId = _writeRepo.AbrirSesion(sesion, dens);
+
+            try
+            {
+                _sesionId = _writeRepo.AbrirSesion(sesion, dens);
+            }
+            catch (InvalidOperationException)
+            {
+                // Otra instancia abrió la misma caja/turno entre la verificación y el insert.
+                _sesionId = _writeRepo.ObtenerSesionAbierta(Caja, Turno, FechaOperativa)?.Id;
+            }
         }
         else
         {

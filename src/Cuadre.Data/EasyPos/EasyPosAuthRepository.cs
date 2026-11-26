@@ -37,7 +37,7 @@ public sealed class EasyPosAuthRepository : IAuthRepository
 
         return new UsuarioDto
         {
-            IdUsuario = rd.GetInt32(rd.GetOrdinal("IDUSUARIO")),
+            IdUsuario = rd.GetNullableString("IDUSUARIO") ?? string.Empty,
             IdGrupoUsuario = idGrupo,
             Nombre = rd.GetNullableString("USU_NOMBRE") ?? string.Empty,
             ImpresoraFactura = rd.GetNullableString("USU_PRINTERFACTURA"),

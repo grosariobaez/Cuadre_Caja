@@ -16,6 +16,8 @@ public partial class LoginWindow : Window
         _vm = vm;
         DataContext = vm;
         InitializeComponent();
+
+        _vm.SesionIniciada += (_, _) => DialogResult = true;
     }
 
     private void TxtClave_PasswordChanged(object sender, RoutedEventArgs e)

@@ -6,6 +6,7 @@ public class Cuadre
 {
     public int Id { get; set; }
     public int SesionCajaId { get; set; }
+    public string? Caja { get; set; }
     public string NumeroCuadre { get; set; } = string.Empty;
     public DateTime FechaCierre { get; set; }
     public decimal VentaBrutaLineas { get; set; }

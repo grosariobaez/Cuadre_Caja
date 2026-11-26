@@ -156,14 +156,12 @@ public sealed class EasyPosReadOnlyRepository : IEasyPosReadOnlyRepository
             SELECT CAJA, USUARIO, FECHA, TICKET, MONTO, BANCO, AUTORIZADO_POR
             FROM dbo.DESGLOCE_TRANF
             WHERE FECHA >= @inicio AND FECHA < @fin
-              AND (@idCompania IS NULL OR IDCOMPANIA = @idCompania)
             ORDER BY CAJA, FECHA, TICKET
             """;
         using var cn = CrearConexion();
         using var cmd = new SqlCommand(sql, cn);
         cmd.Parameters.AddWithValue("@inicio", inicio);
         cmd.Parameters.AddWithValue("@fin", fin);
-        cmd.Parameters.AddWithValue("@idCompania", (object?)idCompania ?? DBNull.Value);
         cn.Open();
         using var rd = cmd.ExecuteReader();
         while (rd.Read())

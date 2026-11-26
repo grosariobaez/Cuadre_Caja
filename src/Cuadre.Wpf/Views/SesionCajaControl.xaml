@@ -72,9 +72,9 @@
                 </Grid.RowDefinitions>
                 <DataGrid x:Name="grdDenominaciones" Grid.Row="0" ItemsSource="{Binding Denominaciones}" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="False">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Valor" Binding="{Binding Valor, StringFormat=C}"/>
+                        <DataGridTextColumn Header="Valor" Binding="{Binding Valor, StringFormat=C, Mode=OneWay}" IsReadOnly="True"/>
                         <DataGridTextColumn Header="Cantidad" Binding="{Binding Cantidad, UpdateSourceTrigger=PropertyChanged}"/>
-                        <DataGridTextColumn Header="Importe" Binding="{Binding Importe, StringFormat=C}" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="Importe" Binding="{Binding Importe, StringFormat=C, Mode=OneWay}" IsReadOnly="True"/>
                     </DataGrid.Columns>
                 </DataGrid>
                 <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,6,0,0">
@@ -95,7 +95,7 @@
                 </Grid.RowDefinitions>
                 <DataGrid x:Name="grdMovimientos" Grid.Row="0" ItemsSource="{Binding Movimientos}" AutoGenerateColumns="False" CanUserAddRows="False" SelectedItem="{Binding MovimientoSeleccionado, Mode=TwoWay}">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Tipo" Binding="{Binding Tipo}"/>
+                        <DataGridTextColumn Header="Tipo" Binding="{Binding Tipo, Mode=OneWay}" IsReadOnly="True"/>
                         <DataGridTextColumn Header="Importe" Binding="{Binding Importe, StringFormat=C, UpdateSourceTrigger=PropertyChanged}"/>
                         <DataGridTextColumn Header="Concepto" Binding="{Binding Concepto, UpdateSourceTrigger=PropertyChanged}" Width="*"/>
                         <DataGridTextColumn Header="Autorizado por" Binding="{Binding AutorizadoPor, UpdateSourceTrigger=PropertyChanged}"/>

@@ -18,6 +18,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
+            <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
@@ -59,7 +60,7 @@
                         <DataGridTextColumn Header="Cajera" Binding="{Binding Cajera}"/>
                         <DataGridTextColumn Header="Venta" Binding="{Binding VentaBruta, StringFormat=C}"/>
                         <DataGridTextColumn Header="Efectivo contado" Binding="{Binding EfectivoContado, StringFormat=C}"/>
-                        <DataGridTextColumn Header="Diferencia" Binding="{Binding Diferencia, StringFormat=C}"/>
+                        <DataGridTextColumn Header="Diferencia" Binding="{Binding Diferencia, StringFormat=C, Mode=OneWay}"/>
                     </DataGrid.Columns>
                 </DataGrid>
                 <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,6,0,0">
@@ -90,7 +91,7 @@
                         <DataGridTextColumn Header="Efectivo cont." Binding="{Binding EfectivoContado, StringFormat=C}"/>
                         <DataGridTextColumn Header="Tarjetas" Binding="{Binding Tarjetas, StringFormat=C}"/>
                         <DataGridTextColumn Header="Transferencias" Binding="{Binding Transferencias, StringFormat=C}"/>
-                        <DataGridTextColumn Header="Diferencia" Binding="{Binding Diferencia, StringFormat=C}"/>
+                        <DataGridTextColumn Header="Diferencia" Binding="{Binding Diferencia, StringFormat=C, Mode=OneWay}"/>
                         <DataGridTextColumn Header="Aprobado por" Binding="{Binding AprobadoPor}"/>
                     </DataGrid.Columns>
                 </DataGrid>
@@ -107,7 +108,7 @@
 
         <!-- Reporte preview -->
         <GroupBox Grid.Row="3" Header="Reporte (vista previa)" Margin="0,0,0,8" Visibility="{Binding ReporteTexto, Converter={StaticResource convNullVis}}">
-            <TextBox Text="{Binding ReporteTexto}" FontFamily="Consolas" FontSize="10" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/>
+            <TextBox Text="{Binding ReporteTexto, Mode=OneWay}" FontFamily="Consolas" FontSize="10" Height="160" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/>
         </GroupBox>
     </Grid>
 </UserControl>

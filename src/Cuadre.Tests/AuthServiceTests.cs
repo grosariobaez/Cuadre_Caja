@@ -15,7 +15,7 @@ public sealed class FakeAuthRepository : IAuthRepository
         if (datos.clave != clave) return null;
         return new UsuarioDto
         {
-            IdUsuario = 1,
+            IdUsuario = "1",
             IdGrupoUsuario = datos.idGrupo,
             Nombre = nombreUsuario,
             Rol = datos.idGrupo is 1 or 8 ? RolUsuario.Supervisor : RolUsuario.Cajera,

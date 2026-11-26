@@ -1,5 +1,4 @@
 ﻿using System.Globalization;
-using System.Text;
 using Cuadre.Core;
 using Microsoft.Data.SqlClient;
 
@@ -19,9 +18,16 @@ public sealed class CuadreWriteRepository : ICuadreWriteRepository
     {
         using var cn = _conn.Crear();
         cn.Open();
-        var sb = new StringBuilder();
-        sb.AppendLine("IF NOT EXISTS (SELECT * FROM sys.schemas WHERE name = N''Cuadre'') EXEC(''CREATE SCHEMA Cuadre'')");
-        sb.AppendLine("""
+
+        using (var schemaCmd = cn.CreateCommand())
+        {
+            schemaCmd.CommandText =
+                "IF NOT EXISTS (SELECT * FROM sys.schemas WHERE name = N'Cuadre') EXEC('CREATE SCHEMA Cuadre');";
+            schemaCmd.ExecuteNonQuery();
+        }
+
+        const string script = """
+            IF OBJECT_ID(N'Cuadre.SesionesCaja', N'U') IS NULL
             CREATE TABLE Cuadre.SesionesCaja (
               Id INT IDENTITY(1,1) PRIMARY KEY,
               Empresa NVARCHAR(100) NOT NULL,
@@ -35,12 +41,14 @@ public sealed class CuadreWriteRepository : ICuadreWriteRepository
               Estado INT NOT NULL,
               UsuarioId NVARCHAR(100) NULL
             );
+            IF OBJECT_ID(N'Cuadre.DenominacionesFondo', N'U') IS NULL
             CREATE TABLE Cuadre.DenominacionesFondo (
               Id INT IDENTITY(1,1) PRIMARY KEY,
               SesionCajaId INT NOT NULL REFERENCES Cuadre.SesionesCaja(Id),
               ValorDenominacion DECIMAL(18,2) NOT NULL,
               Cantidad INT NOT NULL
             );
+            IF OBJECT_ID(N'Cuadre.MovimientosCaja', N'U') IS NULL
             CREATE TABLE Cuadre.MovimientosCaja (
               Id INT IDENTITY(1,1) PRIMARY KEY,
               SesionCajaId INT NOT NULL REFERENCES Cuadre.SesionesCaja(Id),
@@ -51,6 +59,7 @@ public sealed class CuadreWriteRepository : ICuadreWriteRepository
               FechaHora DATETIME2 NOT NULL,
               AutorizadoPor NVARCHAR(100) NULL
             );
+            IF OBJECT_ID(N'Cuadre.Cuadres', N'U') IS NULL
             CREATE TABLE Cuadre.Cuadres (
               Id INT IDENTITY(1,1) PRIMARY KEY,
               SesionCajaId INT NOT NULL REFERENCES Cuadre.SesionesCaja(Id),
@@ -72,6 +81,7 @@ public sealed class CuadreWriteRepository : ICuadreWriteRepository
               FechaAprobacion DATETIME2 NULL,
               AprobadoPor NVARCHAR(100) NULL
             );
+            IF OBJECT_ID(N'Cuadre.Auditoria', N'U') IS NULL
             CREATE TABLE Cuadre.Auditoria (
               Id INT IDENTITY(1,1) PRIMARY KEY,
               Accion NVARCHAR(100) NOT NULL,
@@ -81,22 +91,36 @@ public sealed class CuadreWriteRepository : ICuadreWriteRepository
               FechaHora DATETIME2 NOT NULL,
               Detalle NVARCHAR(1000) NULL
             );
-            """);
+            """;
+
         using var cmd = cn.CreateCommand();
-        cmd.CommandText = sb.ToString();
+        cmd.CommandText = script;
         cmd.ExecuteNonQuery();
     }
 
     public int AbrirSesion(SesionCaja sesion, IReadOnlyList<DenominacionFondo> denominaciones)
     {
-        if (SesionAbiertaParaCajaTurno(sesion.Caja, sesion.Turno, sesion.FechaOperativa))
-            throw new InvalidOperationException("Ya existe una sesión abierta para esta caja y turno.");
-
         using var cn = _conn.Crear();
         cn.Open();
-        using var tx = cn.BeginTransaction();
+        using var tx = cn.BeginTransaction(System.Data.IsolationLevel.Serializable);
         try
         {
+            using (var existe = cn.CreateCommand())
+            {
+                existe.Transaction = tx;
+                existe.CommandText = @"
+                    SELECT COUNT(*)
+                    FROM Cuadre.SesionesCaja WITH (UPDLOCK, HOLDLOCK)
+                    WHERE Caja = @caja AND Turno = @turno AND CAST(FechaOperativa AS DATE) = @fecha AND Estado = @estado";
+                existe.Parameters.AddWithValue("@caja", sesion.Caja);
+                existe.Parameters.AddWithValue("@turno", sesion.Turno);
+                existe.Parameters.AddWithValue("@fecha", sesion.FechaOperativa.Date);
+                existe.Parameters.AddWithValue("@estado", (int)EstadoSesion.Abierta);
+                var abiertas = Convert.ToInt32(existe.ExecuteScalar(), CultureInfo.InvariantCulture);
+                if (abiertas > 0)
+                    throw new InvalidOperationException("Ya existe una sesión abierta para esta caja y turno.");
+            }
+
             using var cmd = cn.CreateCommand();
             cmd.Transaction = tx;
             cmd.CommandText = @"
@@ -160,16 +184,26 @@ public sealed class CuadreWriteRepository : ICuadreWriteRepository
 
     public int GuardarCuadre(Cuadre cuadre)
     {
-        if (string.IsNullOrWhiteSpace(cuadre.NumeroCuadre))
-            cuadre.NumeroCuadre = GenerarNumeroCuadre(cuadre.SesionCajaId);
-
         cuadre.TipoDiferencia = CalcularTipoDiferencia(cuadre.Diferencia);
 
         using var cn = _conn.Crear();
         cn.Open();
-        using var tx = cn.BeginTransaction();
+        using var tx = cn.BeginTransaction(System.Data.IsolationLevel.Serializable);
         try
         {
+            using (var dup = cn.CreateCommand())
+            {
+                dup.Transaction = tx;
+                dup.CommandText = "SELECT COUNT(*) FROM Cuadre.Cuadres WITH (UPDLOCK, HOLDLOCK) WHERE SesionCajaId = @sid";
+                dup.Parameters.AddWithValue("@sid", cuadre.SesionCajaId);
+                var existentes = Convert.ToInt32(dup.ExecuteScalar(), CultureInfo.InvariantCulture);
+                if (existentes > 0)
+                    throw new InvalidOperationException("La sesión ya tiene un cuadre registrado.");
+            }
+
+            if (string.IsNullOrWhiteSpace(cuadre.NumeroCuadre))
+                cuadre.NumeroCuadre = GenerarNumeroCuadre(cn, tx, cuadre.SesionCajaId);
+
             using var cmd = cn.CreateCommand();
             cmd.Transaction = tx;
             cmd.CommandText = @"
@@ -226,7 +260,7 @@ public sealed class CuadreWriteRepository : ICuadreWriteRepository
         using var cn = _conn.Crear();
         cn.Open();
         using var cmd = cn.CreateCommand();
-        cmd.CommandText = "SELECT * FROM Cuadre.Cuadres WHERE Id = @id";
+        cmd.CommandText = "SELECT c.*, s.Caja FROM Cuadre.Cuadres c JOIN Cuadre.SesionesCaja s ON c.SesionCajaId = s.Id WHERE c.Id = @id";
         cmd.Parameters.AddWithValue("@id", id);
         using var rd = cmd.ExecuteReader();
         if (!rd.Read()) return null;
@@ -239,7 +273,7 @@ public sealed class CuadreWriteRepository : ICuadreWriteRepository
         using var cn = _conn.Crear();
         cn.Open();
         using var cmd = cn.CreateCommand();
-        cmd.CommandText = "SELECT * FROM Cuadre.Cuadres WHERE Estado = @estado ORDER BY FechaCierre DESC";
+        cmd.CommandText = "SELECT c.*, s.Caja FROM Cuadre.Cuadres c JOIN Cuadre.SesionesCaja s ON c.SesionCajaId = s.Id WHERE c.Estado = @estado ORDER BY c.FechaCierre DESC";
         cmd.Parameters.AddWithValue("@estado", (int)EstadoCuadre.Pendiente);
         using var rd = cmd.ExecuteReader();
         while (rd.Read()) lista.Add(LeerCuadre(rd));
@@ -252,7 +286,7 @@ public sealed class CuadreWriteRepository : ICuadreWriteRepository
         using var cn = _conn.Crear();
         cn.Open();
         using var cmd = cn.CreateCommand();
-        var sql = "SELECT c.* FROM Cuadre.Cuadres c JOIN Cuadre.SesionesCaja s ON c.SesionCajaId = s.Id WHERE c.Estado = @estado AND c.FechaCierre >= @inicio AND c.FechaCierre < @fin";
+        var sql = "SELECT c.*, s.Caja FROM Cuadre.Cuadres c JOIN Cuadre.SesionesCaja s ON c.SesionCajaId = s.Id WHERE c.Estado = @estado AND c.FechaCierre >= @inicio AND c.FechaCierre < @fin";
         if (!string.IsNullOrWhiteSpace(caja))
         {
             sql += " AND s.Caja = @caja";
@@ -419,6 +453,7 @@ public sealed class CuadreWriteRepository : ICuadreWriteRepository
         {
             Id = rd.GetInt32(rd.GetOrdinal("Id")),
             SesionCajaId = rd.GetInt32(rd.GetOrdinal("SesionCajaId")),
+            Caja = rd.IsDBNull(rd.GetOrdinal("Caja")) ? null : rd.GetString(rd.GetOrdinal("Caja")),
             NumeroCuadre = rd.GetString(rd.GetOrdinal("NumeroCuadre")),
             FechaCierre = rd.GetDateTime(rd.GetOrdinal("FechaCierre")),
             VentaBrutaLineas = rd.GetDecimal(rd.GetOrdinal("VentaBrutaLineas")),
@@ -463,18 +498,18 @@ public sealed class CuadreWriteRepository : ICuadreWriteRepository
         return diferencia > 0 ? TipoDiferencia.Sobrante : TipoDiferencia.Faltante;
     }
 
-    private string GenerarNumeroCuadre(int sesionId)
+    private static string GenerarNumeroCuadre(SqlConnection cn, SqlTransaction tx, int sesionId)
     {
-        using var cn = _conn.Crear();
-        cn.Open();
         using var cmd = cn.CreateCommand();
+        cmd.Transaction = tx;
         cmd.CommandText = "SELECT TOP 1 FechaCierre FROM Cuadre.Cuadres WHERE SesionCajaId = @sid ORDER BY Id DESC";
         cmd.Parameters.AddWithValue("@sid", sesionId);
         var fechaObj = cmd.ExecuteScalar();
         var fecha = fechaObj as DateTime? ?? DateTime.Now;
         var fechaStr = fecha.ToString("yyMMdd");
         using var cmd2 = cn.CreateCommand();
-        cmd2.CommandText = "SELECT COUNT(*) FROM Cuadre.Cuadres WHERE NumeroCuadre LIKE @pat";
+        cmd2.Transaction = tx;
+        cmd2.CommandText = "SELECT COUNT(*) FROM Cuadre.Cuadres WITH (UPDLOCK, HOLDLOCK) WHERE NumeroCuadre LIKE @pat";
         cmd2.Parameters.AddWithValue("@pat", $"CU-{fechaStr}-%");
         var seq = Convert.ToInt32(cmd2.ExecuteScalar(), CultureInfo.InvariantCulture) + 1;
         return $"CU-{fechaStr}-{seq:D3}";

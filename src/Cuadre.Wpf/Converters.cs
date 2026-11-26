@@ -12,7 +12,9 @@ public class DiferenciaColorConverter : IValueConverter
     public static readonly DiferenciaColorConverter Instance = new();
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
-        var td = (TipoDiferencia)value;
+        if (value is not TipoDiferencia td)
+            return Brushes.Black;
+
         return td switch
         {
             TipoDiferencia.Ninguna => new SolidColorBrush((Color)ColorConverter.ConvertFromString("#006400")),

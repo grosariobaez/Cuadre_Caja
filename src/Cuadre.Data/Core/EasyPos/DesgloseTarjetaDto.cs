@@ -1,6 +1,6 @@
 ﻿namespace Cuadre.Core.EasyPos;
 
-public record DesgloseTarjetaDto
+public record DesgloseTarjetaDto : IConCaja
 {
     public string? Caja { get; init; }
     public string? Usuario { get; init; }

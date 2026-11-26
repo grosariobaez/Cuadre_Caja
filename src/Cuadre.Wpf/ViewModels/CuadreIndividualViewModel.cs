@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.Linq;
 using System.Windows.Input;
 using Cuadre.Core;
@@ -17,6 +18,7 @@ public class CuadreIndividualViewModel : ObservableObject, IDisposable
     private readonly ICuadreWriteRepository _writeRepo;
     private readonly IVolantePrinter _volantePrinter;
     private int? _sesionId;
+    private bool _guardado;
 
     public bool Cargado => _reconciliacion != null;
 
@@ -108,8 +110,31 @@ public class CuadreIndividualViewModel : ObservableObject, IDisposable
             Conteo.Add(new DenominacionVm { Valor = v });
 
         CargarCmd = new RelayCommand(_ => Cargar(), _ => !string.IsNullOrWhiteSpace(Caja) && !string.IsNullOrWhiteSpace(Turno));
-        GuardarCuadreCmd = new RelayCommand(_ => GuardarCuadre(), _ => Cargado && RecibidoPor.Length > 0);
+        GuardarCuadreCmd = new RelayCommand(_ => GuardarCuadre(), _ => Cargado && !_guardado && _sesionId is not null && RecibidoPor.Length > 0);
         ImprimirVolanteCmd = new RelayCommand(_ => ImprimirVolante(), _ => Cargado);
+
+        Conteo.CollectionChanged += Conteo_CollectionChanged;
+    }
+
+    private void Conteo_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (e.NewItems is not null)
+            foreach (DenominacionVm denominacion in e.NewItems)
+                denominacion.ImporteCambiado += OnDenominacionCambiada;
+
+        if (e.OldItems is not null)
+            foreach (DenominacionVm denominacion in e.OldItems)
+                denominacion.ImporteCambiado -= OnDenominacionCambiada;
+
+        OnDenominacionCambiada(sender, EventArgs.Empty);
+    }
+
+    private void OnDenominacionCambiada(object? sender, EventArgs e)
+    {
+        Notificar(nameof(EfectivoContado));
+        Notificar(nameof(Diferencia));
+        Notificar(nameof(TipoDiferencia));
+        Notificar(nameof(EstadoDiferencia));
     }
 
     private void Cargar()
@@ -120,6 +145,7 @@ public class CuadreIndividualViewModel : ObservableObject, IDisposable
         Cajera = Reconciliacion?.Tickets.FirstOrDefault()?.Usuario ?? string.Empty;
 
         _sesionId = null;
+        _guardado = false;
         _sesion = _writeRepo.ObtenerSesionAbierta(Caja, Turno, Fecha);
         _sesionId = _sesion?.Id;
 
@@ -127,11 +153,28 @@ public class CuadreIndividualViewModel : ObservableObject, IDisposable
             ? Array.Empty<MovimientoCaja>()
             : _writeRepo.ObtenerMovimientosSesion(_sesionId.Value);
 
+        foreach (var denominacion in Conteo)
+            denominacion.Cantidad = 0;
+
         if (_sesionId is not null)
         {
             var densSesion = _writeRepo.ObtenerDenominacionesSesion(_sesionId.Value);
-            for (int i = 0; i < Conteo.Count && i < densSesion.Count; i++)
-                Conteo[i].Cantidad = densSesion[i].Cantidad;
+            foreach (var almacenada in densSesion)
+            {
+                var destino = Conteo.FirstOrDefault(d => d.Valor == almacenada.ValorDenominacion);
+                if (destino is not null)
+                {
+                    destino.Cantidad = almacenada.Cantidad;
+                }
+                else
+                {
+                    Conteo.Add(new DenominacionVm
+                    {
+                        Valor = almacenada.ValorDenominacion,
+                        Cantidad = almacenada.Cantidad,
+                    });
+                }
+            }
         }
 
         Notificar(nameof(TotalFondo));
@@ -171,12 +214,14 @@ public class CuadreIndividualViewModel : ObservableObject, IDisposable
         };
         var id = _writeRepo.GuardarCuadre(cuadre);
         _writeRepo.Auditar("CIERRAR_CUADRE", "Cuadre", id.ToString(), Cajera, $"Diferencia={cuadre.Diferencia}");
+        _guardado = true;
+        GuardarCuadreCmd.RaiseCanExecuteChanged();
         Notificar(nameof(Cargado));
     }
 
     private void ImprimirVolante()
     {
-        if (!Cargado || _sesionId is null) return;
+        if (!Cargado || _sesion is null) return;
 
         var datos = new VolanteDatos(
             Empresa: _sesion.Empresa,

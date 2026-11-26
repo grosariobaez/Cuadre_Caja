@@ -18,6 +18,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <!-- Filtros / carga -->
@@ -50,7 +51,7 @@
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Margin="0,0,8,0">
-                    <TextBlock Text="Venta bruta (lÃ­neas):" FontWeight="Bold"/>
+                    <TextBlock Text="Venta bruta (líneas):" FontWeight="Bold"/>
                     <TextBlock Text="{Binding Reconciliacion.VentaBrutaLineas, StringFormat=C, FallbackValue=0}"/>
                     <TextBlock Text="Efectivo neto (ventas):" FontWeight="Bold" Margin="0,6,0,0"/>
                     <TextBlock Text="{Binding EfectivoVentas, StringFormat=C}"/>
@@ -60,7 +61,7 @@
                     <TextBlock Text="{Binding Reconciliacion.Transferencias, StringFormat=C, FallbackValue=0}"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Margin="8,0,0,0">
-                    <TextBlock Text="CrÃ©dito:" FontWeight="Bold"/>
+                    <TextBlock Text="Crédito:" FontWeight="Bold"/>
                     <TextBlock Text="{Binding Reconciliacion.Credito, StringFormat=C, FallbackValue=0}"/>
                     <TextBlock Text="Otros:" FontWeight="Bold" Margin="0,6,0,0"/>
                     <TextBlock Text="{Binding Reconciliacion.Otros, StringFormat=C, FallbackValue=0}"/>
@@ -106,7 +107,7 @@
         </GroupBox>
 
         <!-- Conteo -->
-        <GroupBox Grid.Row="3" Header="Conteo final â€” denominaciones" Margin="0,0,0,8">
+        <GroupBox Grid.Row="3" Header="Conteo final — denominaciones" Margin="0,0,0,8">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*"/>
@@ -114,9 +115,9 @@
                 </Grid.RowDefinitions>
                 <DataGrid ItemsSource="{Binding Conteo}" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="False">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Valor" Binding="{Binding Valor, StringFormat=C}" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="Valor" Binding="{Binding Valor, StringFormat=C, Mode=OneWay}" IsReadOnly="True"/>
                         <DataGridTextColumn Header="Cantidad" Binding="{Binding Cantidad, UpdateSourceTrigger=PropertyChanged}"/>
-                        <DataGridTextColumn Header="Importe" Binding="{Binding Importe, StringFormat=C}" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="Importe" Binding="{Binding Importe, StringFormat=C, Mode=OneWay}" IsReadOnly="True"/>
                     </DataGrid.Columns>
                 </DataGrid>
                 <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,6,0,0">
@@ -149,7 +150,7 @@
 
         <!-- Volante preview -->
         <GroupBox Grid.Row="5" Header="Volante (vista previa)" Margin="0,0,0,8" Visibility="{Binding VolanteTexto, Converter={x:Static local:NullToVisibilityConverter.Instance}}">
-            <TextBox Text="{Binding VolanteTexto}" FontFamily="Consolas" FontSize="10" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/>
+            <TextBox Text="{Binding VolanteTexto, Mode=OneWay}" FontFamily="Consolas" FontSize="10" Height="160" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/>
         </GroupBox>
     </Grid>
 </UserControl>

@@ -9,10 +9,18 @@ public class LoginViewModel : ObservableObject
     private readonly IAuthService _auth;
 
     private string _usuario = string.Empty;
-    public string Usuario { get => _usuario; set => Set(ref _usuario, value); }
+    public string Usuario
+    {
+        get => _usuario;
+        set { if (Set(ref _usuario, value)) (IniciarSesionCmd as RelayCommand)?.RaiseCanExecuteChanged(); }
+    }
 
     private string _clave = string.Empty;
-    public string Clave { get => _clave; set => Set(ref _clave, value); }
+    public string Clave
+    {
+        get => _clave;
+        set { if (Set(ref _clave, value)) (IniciarSesionCmd as RelayCommand)?.RaiseCanExecuteChanged(); }
+    }
 
     private string _mensajeError = string.Empty;
     public string MensajeError { get => _mensajeError; set => Set(ref _mensajeError, value); }

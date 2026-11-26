@@ -1,6 +1,6 @@
 ﻿namespace Cuadre.Core.EasyPos;
 
-public record TicketLineaDto
+public record TicketLineaDto : IConCaja
 {
     public string? Usuario { get; init; }
     public string? Caja { get; init; }

@@ -94,16 +94,14 @@ public sealed class ReconciliacionService : IReconciliacionService
     }
 
     private static IReadOnlyList<T> FiltrarCaja<T>(IReadOnlyList<T> lista, string? caja)
-        where T : class
+        where T : IConCaja
     {
         if (string.IsNullOrWhiteSpace(caja))
             return lista;
-        return lista.Where(x =>
-        {
-            var prop = x.GetType().GetProperty("Caja");
-            var val = prop?.GetValue(x) as string;
-            return string.Equals(val, caja, StringComparison.OrdinalIgnoreCase);
-        }).ToList();
+
+        return lista
+            .Where(x => string.Equals(x.Caja, caja, StringComparison.OrdinalIgnoreCase))
+            .ToList();
     }
 
     private static List<ReconciliacionTicket> AgruparTickets(
@@ -113,28 +111,63 @@ public sealed class ReconciliacionService : IReconciliacionService
         IReadOnlyList<DesgloseTarjetaDto> tarjetas,
         IReadOnlyList<DesgloseTransferenciaDto> transferencias)
     {
-        var claves = lineas.Select(l => (l.Caja, l.Fecha, l.Ticket))
-            .Concat(montos.Select(m => (m.Caja, m.Fecha, m.Ticket)))
-            .Concat(formas.Select(f => (f.Caja, f.Fecha, f.Ticket)))
-            .Where(k => !string.IsNullOrEmpty(k.Caja) && !string.IsNullOrEmpty(k.Ticket))
-            .Distinct();
+        var grupos = new Dictionary<(string Caja, string Ticket), GrupoTicket>();
 
-        var resultado = new List<ReconciliacionTicket>();
-        foreach (var (caja, fecha, ticket) in claves)
+        GrupoTicket? Agregar(string? caja, string? ticket, DateTime fecha, bool crear)
         {
-            var l = lineas.Where(x => Igual(x.Caja, caja) && Igual(x.Ticket, ticket)).ToList();
-            var m = montos.Where(x => Igual(x.Caja, caja) && Igual(x.Ticket, ticket)).ToList();
-            var f = formas.Where(x => Igual(x.Caja, caja) && Igual(x.Ticket, ticket)).ToList();
-            var t = tarjetas.Where(x => Igual(x.Caja, caja) && Igual(x.Ticket, ticket)).ToList();
-            var tr = transferencias.Where(x => Igual(x.Caja, caja) && Igual(x.Ticket, ticket)).ToList();
+            if (string.IsNullOrWhiteSpace(caja) || string.IsNullOrWhiteSpace(ticket))
+                return null;
 
-            var idComp = f.FirstOrDefault()?.IdCompania ?? t.FirstOrDefault()?.IdCompania;
-            resultado.Add(ConstruirTicket(caja!, fecha.Date, ticket!, idComp, l, m, f, t, tr));
+            var clave = (caja.ToUpperInvariant(), ticket.ToUpperInvariant());
+            if (grupos.TryGetValue(clave, out var existente))
+                return existente;
+
+            if (!crear)
+                return null;
+
+            var grupo = new GrupoTicket(caja, ticket, fecha.Date);
+            grupos[clave] = grupo;
+            return grupo;
+        }
+
+        foreach (var x in lineas)
+            Agregar(x.Caja, x.Ticket, x.Fecha, crear: true)?.Lineas.Add(x);
+        foreach (var x in montos)
+            Agregar(x.Caja, x.Ticket, x.Fecha, crear: true)?.Montos.Add(x);
+        foreach (var x in formas)
+            Agregar(x.Caja, x.Ticket, x.Fecha, crear: true)?.Formas.Add(x);
+        foreach (var x in tarjetas)
+            Agregar(x.Caja, x.Ticket, x.Fecha, crear: false)?.Tarjetas.Add(x);
+        foreach (var x in transferencias)
+            Agregar(x.Caja, x.Ticket, x.Fecha, crear: false)?.Transferencias.Add(x);
+
+        var resultado = new List<ReconciliacionTicket>(grupos.Count);
+        foreach (var g in grupos.Values)
+        {
+            var idComp = g.Formas.FirstOrDefault()?.IdCompania ?? g.Tarjetas.FirstOrDefault()?.IdCompania;
+            resultado.Add(ConstruirTicket(g.Caja, g.TicketFecha, g.Ticket, idComp, g.Lineas, g.Montos, g.Formas, g.Tarjetas, g.Transferencias));
         }
         return resultado;
     }
 
-    private static bool Igual(string? a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+    private sealed class GrupoTicket
+    {
+        public GrupoTicket(string caja, string ticket, DateTime fecha)
+        {
+            Caja = caja;
+            Ticket = ticket;
+            TicketFecha = fecha;
+        }
+
+        public string Caja { get; }
+        public string Ticket { get; }
+        public DateTime TicketFecha { get; }
+        public List<TicketLineaDto> Lineas { get; } = new();
+        public List<MontoTicketDto> Montos { get; } = new();
+        public List<FormaPagoTicketDto> Formas { get; } = new();
+        public List<DesgloseTarjetaDto> Tarjetas { get; } = new();
+        public List<DesgloseTransferenciaDto> Transferencias { get; } = new();
+    }
 
     private static ReconciliacionTicket ConstruirTicket(
         string caja, DateTime fecha, string ticket, string? idCompania,
